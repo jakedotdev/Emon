@@ -125,3 +125,86 @@ export const aggregateRealtimeBuckets = functions.pubsub
     });
     await Promise.all(tasks);
   });
+
+// ----- Cloudinary Admin API helpers -----
+async function cloudinaryRequest(method: 'GET' | 'DELETE' | 'POST', path: string, query?: Record<string, string>, body?: string): Promise<any> {
+  const cloudName = (functions.config() as any)?.cloudinary?.cloud_name as string | undefined;
+  const apiKey = (functions.config() as any)?.cloudinary?.api_key as string | undefined;
+  const apiSecret = (functions.config() as any)?.cloudinary?.api_secret as string | undefined;
+  if (!cloudName || !apiKey || !apiSecret) {
+    throw new Error('Cloudinary config missing. Set functions config: cloudinary.cloud_name, cloudinary.api_key, cloudinary.api_secret');
+  }
+
+  const https = await import('https');
+  const queryString = query
+    ? '?' + Object.entries(query).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&')
+    : '';
+  const options: any = {
+    method,
+    hostname: 'api.cloudinary.com',
+    path: `/v1_1/${encodeURIComponent(cloudName)}${path}${queryString}`,
+    headers: {
+      'Authorization': 'Basic ' + Buffer.from(`${apiKey}:${apiSecret}`).toString('base64'),
+    },
+  };
+  if (body) {
+    options.headers['Content-Type'] = 'application/x-www-form-urlencoded';
+    options.headers['Content-Length'] = Buffer.byteLength(body);
+  }
+  return await new Promise((resolve, reject) => {
+    const req = https.request(options, (res: any) => {
+      let data = '';
+      res.on('data', (chunk: any) => (data += chunk));
+      res.on('end', () => {
+        try {
+          const json = data ? JSON.parse(data) : {};
+          if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) return resolve(json);
+          reject(new Error(`Cloudinary ${method} ${path} failed: ${res.statusCode} ${res.statusMessage} - ${data}`));
+        } catch (e) {
+          reject(e);
+        }
+      });
+    });
+    req.on('error', reject);
+    if (body) req.write(body);
+    req.end();
+  });
+}
+
+/**
+ * Delete all Cloudinary profile images for the authenticated user.
+ * If data.keepPublicId is provided, keeps that public_id and deletes others under the same prefix.
+ * Requires Functions config:
+ *   cloudinary.cloud_name, cloudinary.api_key, cloudinary.api_secret
+ */
+export const deleteUserProfileImages = functions.https.onCall(async (data, context) => {
+  if (!context.auth) {
+    throw new functions.https.HttpsError('unauthenticated', 'Must be authenticated.');
+  }
+  const uid = context.auth.uid;
+  const keepPublicId = (data && typeof data.keepPublicId === 'string') ? (data.keepPublicId as string) : null;
+  const prefix = `profile-images/${uid}/`;
+
+  try {
+    if (keepPublicId) {
+      // List and delete all except keepPublicId
+      const list: any = await cloudinaryRequest('GET', '/resources/image/upload', { prefix, max_results: '100' });
+      const all: string[] = Array.isArray(list?.resources) ? list.resources.map((r: any) => r.public_id as string) : [];
+      const toDelete = all.filter((pid) => pid !== keepPublicId);
+      if (toDelete.length === 0) {
+        return { deleted: 0, kept: keepPublicId };
+      }
+      // DELETE specific public_ids
+      const body = toDelete.map((pid) => `public_ids[]=${encodeURIComponent(pid)}`).join('&');
+      const resp: any = await cloudinaryRequest('DELETE', '/resources/image/upload', undefined, body);
+      return { deleted: toDelete.length, kept: keepPublicId, result: resp };
+    } else {
+      // Bulk delete by prefix (all versions)
+      const resp: any = await cloudinaryRequest('DELETE', '/resources/image/upload', { prefix, all: 'true' });
+      return { deleted_by_prefix: prefix, result: resp };
+    }
+  } catch (e: any) {
+    console.error('deleteUserProfileImages failed', e);
+    throw new functions.https.HttpsError('internal', e?.message || 'Failed to delete Cloudinary images');
+  }
+});

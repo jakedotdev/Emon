@@ -16,11 +16,18 @@ export class ProfileDataManager {
    * Upload profile image to storage and return the download URL without
    * persisting it to Firestore. Useful while user is in edit mode.
    */
-  async uploadProfileImageDryRun(localUri: string): Promise<string> {
+  async uploadProfileImageDryRun(localUri: string, contentType?: string, base64?: string): Promise<string> {
     const cu = this.currentUser;
     if (!cu) throw new Error('No authenticated user');
 
-    const downloadURL = await storageService.uploadProfileImage(cu.uid, localUri);
+    // If base64 is supplied, prefer embedding as data URL (Firestore-only, no Storage)
+    if (base64) {
+      const ct = contentType || 'image/jpeg';
+      return `data:${ct};base64,${base64}`;
+    }
+
+    // Otherwise, upload to Firebase Storage under a fixed path; each upload overwrites the same object
+    const downloadURL = await storageService.uploadProfileImage(cu.uid, localUri, contentType);
     return downloadURL;
   }
 
@@ -63,12 +70,20 @@ export class ProfileDataManager {
     await userService.updateUserProfile(cu.uid, updated);
   }
 
-  async uploadProfileImage(localUri: string, baseProfile: UserProfile): Promise<UserProfile> {
+  async uploadProfileImage(localUri: string, baseProfile: UserProfile, contentType?: string, base64?: string): Promise<UserProfile> {
     const cu = this.currentUser;
     if (!cu) throw new Error('No authenticated user');
 
-    const downloadURL = await storageService.uploadProfileImage(cu.uid, localUri);
-    const updated = { ...baseProfile, profileImage: downloadURL };
+    // If base64 is supplied, store as data URL directly in profile
+    let imageUrl: string;
+    if (base64) {
+      const ct = contentType || 'image/jpeg';
+      imageUrl = `data:${ct};base64,${base64}`;
+    } else {
+      imageUrl = await storageService.uploadProfileImage(cu.uid, localUri, contentType);
+    }
+
+    const updated = { ...baseProfile, profileImage: imageUrl };
     await userService.updateUserProfile(cu.uid, updated);
     return updated;
   }
@@ -77,7 +92,12 @@ export class ProfileDataManager {
     const cu = this.currentUser;
     if (!cu) throw new Error('No authenticated user');
 
-    await storageService.deleteProfileImage(cu.uid);
+    // If current image is an embedded data URL, no Storage deletion needed
+    const isDataUrl = baseProfile.profileImage && baseProfile.profileImage.startsWith('data:');
+    if (!isDataUrl) {
+      // Delete from Firebase Storage at the fixed path (legacy path)
+      await storageService.deleteProfileImage(cu.uid);
+    }
     const updated = { ...baseProfile, profileImage: '' };
     await userService.updateUserProfile(cu.uid, updated);
     return updated;

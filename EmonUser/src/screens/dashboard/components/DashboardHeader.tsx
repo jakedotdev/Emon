@@ -13,6 +13,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ currentUser }) => {
   const [currentTime, setCurrentTime] = useState('');
   const [currentDate, setCurrentDate] = useState('');
   const [unreadCount, setUnreadCount] = useState(0);
+  const [imageVersion, setImageVersion] = useState(0);
 
   useEffect(() => {
     const updateTime = () => {
@@ -56,6 +57,15 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ currentUser }) => {
     };
   }, [currentUser?.uid]);
 
+  // Bump image version when photoURL changes to bust cache
+  useEffect(() => {
+    try {
+      if (currentUser?.photoURL) {
+        setImageVersion((v) => v + 1);
+      }
+    } catch {}
+  }, [currentUser?.photoURL]);
+
   const greeting = TimeFormatter.getGreeting();
   const timeOfDay = TimeFormatter.getTimeOfDay();
 
@@ -81,18 +91,28 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ currentUser }) => {
         <View style={styles.topRow}>
           <View style={styles.userSection}>
             <TouchableOpacity style={styles.avatarContainer}>
-              {currentUser?.photoURL ? (
-                <Image
-                  source={{ uri: currentUser.photoURL }}
-                  style={styles.avatar}
-                />
-              ) : (
-                <View style={styles.avatarPlaceholder}>
-                  <Text style={styles.avatarText}>
-                    {currentUser?.displayName?.charAt(0)?.toUpperCase() || 'U'}
-                  </Text>
-                </View>
-              )}
+              {(() => {
+                const base = currentUser?.photoURL as string | undefined;
+                const isDataUrl = !!base && base.startsWith('data:');
+                const finalUri = isDataUrl
+                  ? base
+                  : base
+                    ? base + (base.includes('?') ? `&v=${imageVersion}` : `?v=${imageVersion}`)
+                    : undefined;
+                return finalUri ? (
+                  <Image
+                    key={`${isDataUrl ? 'data-url' : (finalUri as string)}-${imageVersion}`}
+                    source={{ uri: finalUri as string }}
+                    style={styles.avatar}
+                  />
+                ) : (
+                  <View style={styles.avatarPlaceholder}>
+                    <Text style={styles.avatarText}>
+                      {currentUser?.displayName?.charAt(0)?.toUpperCase() || 'U'}
+                    </Text>
+                  </View>
+                );
+              })()}
               <View style={styles.onlineIndicator} />
             </TouchableOpacity>
             

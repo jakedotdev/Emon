@@ -97,6 +97,24 @@ export class DashboardDataManager {
       try {
         const profile = await authService.getUserProfile(currentUser.uid);
         TimeFormatter.setTimeZone(profile?.preferredTimezone);
+        // Merge profile fields into currentUser for UI (avatar/name in DashboardHeader)
+        // Note: we avoid mutating the Firebase User object; pass a plain object instead
+        // Build photo URL with cache-busting when not a data URL
+        const basePhoto = (profile as any)?.profileImage || (currentUser as any)?.photoURL;
+        const isDataUrl = typeof basePhoto === 'string' && basePhoto.startsWith('data:');
+        const stampedPhoto = !basePhoto
+          ? undefined
+          : isDataUrl
+            ? basePhoto
+            : basePhoto + (basePhoto.includes('?') ? `&v=${Date.now()}` : `?v=${Date.now()}`);
+
+        this.setCurrentUser({
+          // copy minimal fields used by the UI
+          uid: currentUser.uid,
+          email: currentUser.email,
+          displayName: (profile as any)?.displayName || currentUser.displayName,
+          photoURL: stampedPhoto,
+        } as any);
       } catch (_) {
         // Ignore and keep existing/time device fallback
       }
