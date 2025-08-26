@@ -8,6 +8,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:434793832350:android:2902d7a41c26304a0e808f",
+        "android_client_info": {
+          "package_name": "com.emonuser"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzZotbO7QzJETNeV8Sl_N-IEi-v-hVpTo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:434793832350:android:c0b9d1c4eee126eb0e808f",
         "android_client_info": {
           "package_name": "com.example.emonapp_v1"
