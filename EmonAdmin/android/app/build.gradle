@@ -1,0 +1,49 @@
+apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.facebook.react"
+
+react {
+    /* Autolinking */
+    autolinkLibrariesWithApp()
+}
+
+android {
+    ndkVersion rootProject.ext.ndkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
+    compileSdk rootProject.ext.compileSdkVersion
+
+    namespace "com.emonadmin"
+    defaultConfig {
+        applicationId "com.example.emonapp_v1"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    buildTypes {
+        debug {
+        }
+        release {
+            // Configure release signing if needed using keystore.properties similar to EmonUser
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+        }
+    }
+}
+
+dependencies {
+    // The version of react-native is set by the React Native Gradle Plugin
+    implementation("com.facebook.react:react-android")
+
+    if (hermesEnabled.toBoolean()) {
+        implementation("com.facebook.react:hermes-android")
+    } else {
+        implementation 'io.github.react-native-community:jsc-android:2026004.+'
+    }
+}
+
+// Ensure vector icon fonts are bundled into the APK (same as EmonUser)
+apply from: "../../node_modules/react-native-vector-icons/fonts.gradle"
+// Google Services plugin (same as EmonUser)
+apply plugin: "com.google.gms.google-services"
