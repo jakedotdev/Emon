@@ -34,7 +34,15 @@ function PolicySection({ heading, content }: PolicySectionData) {
 export default function PolicyScreen({ title, updated, sections }: PolicyScreenProps) {
   const subtitle = updated ? `Last updated: ${updated}` : undefined;
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: '#F3F4F6' }} contentContainerStyle={{ padding: 16 }}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: '#F3F4F6' }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+      showsVerticalScrollIndicator={true}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      scrollEventThrottle={16}
+      contentInsetAdjustmentBehavior="automatic"
+    >
       <SectionCard title={title} subtitle={subtitle}>
         {sections.map((s, idx) => (
           <PolicySection key={`${s.heading}-${idx}`} heading={s.heading} content={s.content} />

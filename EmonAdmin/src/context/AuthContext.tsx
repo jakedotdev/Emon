@@ -9,7 +9,14 @@ export type AuthState = {
   initializing: boolean;
   error?: string | null;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, displayName?: string) => Promise<void>;
+  signUp: (
+    email: string,
+    password: string,
+    displayName?: string,
+    firstName?: string,
+    lastName?: string,
+    preferredTimezone?: string
+  ) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -46,9 +53,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // onAuthStateChanged will update user and isAdmin
   };
 
-  const signUp = async (email: string, password: string, displayName?: string) => {
+  const signUp = async (
+    email: string,
+    password: string,
+    displayName?: string,
+    firstName?: string,
+    lastName?: string,
+    preferredTimezone?: string
+  ) => {
     setError(null);
-    await signUpWithEmailPassword(email, password, displayName);
+    await signUpWithEmailPassword(email, password, displayName, firstName, lastName, preferredTimezone);
     // onAuthStateChanged will update user and isAdmin
   };
 

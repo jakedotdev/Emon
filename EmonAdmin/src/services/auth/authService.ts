@@ -34,7 +34,10 @@ export async function getAdminStatus(uid: string): Promise<boolean> {
 export async function signUpWithEmailPassword(
   email: string,
   password: string,
-  displayName?: string
+  displayName?: string,
+  firstName?: string,
+  lastName?: string,
+  preferredTimezone?: string
 ) {
   const cred = await createUserWithEmailAndPassword(auth, email, password);
   if (displayName) {
@@ -47,8 +50,11 @@ export async function signUpWithEmailPassword(
     {
       email,
       displayName: displayName ?? cred.user.displayName ?? null,
+      firstName: firstName ?? null,
+      lastName: lastName ?? null,
       createdAt: Date.now(),
       isAdmin: false,
+      preferredTimezone: preferredTimezone ?? null,
     },
     { merge: true }
   );
