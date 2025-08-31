@@ -7,6 +7,9 @@ export type UserProfile = {
   email?: string;
   displayName?: string;
   fullName?: string;
+  firstName?: string;
+  lastName?: string;
+  photoURL?: string;
   role?: string;
   status?: string;
   createdAt?: string;
@@ -47,24 +50,36 @@ export default function useUserDetailsManager(userId: string) {
     (async () => {
       setLoading(true);
       try {
-        // Profile
-        const userDoc = await getDoc(doc(firestore, 'users', userId));
-        if (userDoc.exists()) {
-          const d = userDoc.data() as any;
-          if (!mounted) return;
-          setProfile({
-            id: userDoc.id,
-            email: d?.email,
-            displayName: d?.displayName,
-            fullName: d?.fullName,
-            role: d?.role,
-            status: d?.status ?? 'active',
-            createdAt: formatTimestamp(d?.createdAt),
-            lastLogin: formatTimestamp(d?.lastLogin) || '—',
-          });
-        } else if (mounted) {
-          setProfile({ id: userId, displayName: '-', email: '-' });
-        }
+        // Profile from both collections, users takes precedence, then admins
+        const [userDoc, adminDoc] = await Promise.all([
+          getDoc(doc(firestore, 'users', userId)),
+          getDoc(doc(firestore, 'admins', userId)),
+        ]);
+
+        const dataUsers = userDoc.exists() ? (userDoc.data() as any) : null;
+        const dataAdmins = adminDoc.exists() ? (adminDoc.data() as any) : null;
+        // Merge so that users overrides admins, but missing fields fall back to admins
+        const src = { ...(dataAdmins ?? {}), ...(dataUsers ?? {}) } as any;
+
+        if (!mounted) return;
+
+        // Derive names
+        const derivedDisplay = src?.displayName ?? undefined;
+        const derivedFull = (src?.fullName || `${src?.firstName ?? ''} ${src?.lastName ?? ''}`.trim()) || undefined;
+
+        setProfile({
+          id: userId,
+          email: src?.email ?? dataAdmins?.email ?? dataUsers?.email,
+          displayName: derivedDisplay,
+          fullName: derivedFull,
+          firstName: src?.firstName ?? dataAdmins?.firstName,
+          lastName: src?.lastName ?? dataAdmins?.lastName,
+          photoURL: src?.photoURL ?? dataAdmins?.photoURL,
+          role: (src?.role as string) || (dataAdmins ? 'admin' : 'user'),
+          status: src?.status ?? 'active',
+          createdAt: formatTimestamp(src?.createdAt),
+          lastLogin: formatTimestamp(src?.lastLogin) || '—',
+        });
 
         // Devices (by ownerId/userId)
         try {

@@ -1,0 +1,80 @@
+import { StyleSheet } from 'react-native';
+
+const dashboardStyles = StyleSheet.create({
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+    marginBottom: 12,
+  },
+  kpiGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  kpiLabel: { fontSize: 12, color: '#6B7280' },
+  kpiValue: { fontSize: 22, fontWeight: '800', color: '#111827', marginTop: 2 },
+  kpiDelta: { fontSize: 12, marginTop: 6 },
+  kpiIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sparkRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+  },
+  sparkBar: {
+    width: 8,
+    borderRadius: 2,
+    backgroundColor: '#6366F1',
+    marginRight: 4,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  sectionTitle: { fontSize: 16, fontWeight: '700', color: '#111827' },
+  sectionAction: { fontSize: 12, color: '#2563EB', fontWeight: '700' },
+  listItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
+  listIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  listTitle: { fontSize: 14, color: '#111827', fontWeight: '600' },
+  listSubtitle: { fontSize: 12, color: '#6B7280', marginTop: 2 },
+  dividerTop: { borderTopWidth: 1, borderTopColor: '#E5E7EB' },
+  actionsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  actionTile: {
+    flexBasis: '48%',
+    borderRadius: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  actionTileText: { fontSize: 13, fontWeight: '800' },
+});
+
+export default dashboardStyles;

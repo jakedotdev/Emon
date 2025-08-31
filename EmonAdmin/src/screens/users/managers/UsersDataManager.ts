@@ -19,32 +19,53 @@ export default function UsersDataManager() {
 
       const usersList: UserItem[] = [];
 
-      usersSnap.forEach((d) => {
-        const data = d.data() as any;
-        usersList.push({
-          id: d.id,
-          email: data?.email,
-          displayName: data?.displayName || data?.fullName || `${data?.firstName ?? ''} ${data?.lastName ?? ''}`.trim() || undefined,
-          role: (data?.role as string) || 'user',
-          profileImageUrl: typeof data?.profileImage === 'string' && data.profileImage.length > 0 ? data.profileImage : undefined,
-        });
-      });
-
+      // Process admins FIRST
       adminsSnap.forEach((d) => {
         const data = d.data() as any;
+        const displayName = data?.displayName || data?.fullName || `${data?.firstName ?? ''} ${data?.lastName ?? ''}`.trim() || undefined;
+        const directPhoto = (typeof data?.photoURL === 'string' && data.photoURL.length > 0)
+          ? data.photoURL
+          : (typeof data?.profileImage === 'string' && data.profileImage.length > 0 ? data.profileImage : undefined);
         usersList.push({
           id: d.id,
           email: data?.email,
-          displayName: data?.displayName || `${data?.firstName ?? ''} ${data?.lastName ?? ''}`.trim() || undefined,
+          displayName,
           role: 'admin',
-          profileImageUrl: typeof data?.profileImage === 'string' && data.profileImage.length > 0 ? data.profileImage : undefined,
+          profileImageUrl: directPhoto,
         });
       });
 
-      // Deduplicate by id (in case a uid exists in both collections)
+      // Then process regular users to override with richer profile fields
+      usersSnap.forEach((d) => {
+        const data = d.data() as any;
+        const displayName = data?.displayName || data?.fullName || `${data?.firstName ?? ''} ${data?.lastName ?? ''}`.trim() || undefined;
+        const directPhoto = (typeof data?.photoURL === 'string' && data.photoURL.length > 0)
+          ? data.photoURL
+          : (typeof data?.profileImage === 'string' && data.profileImage.length > 0 ? data.profileImage : undefined);
+        usersList.push({
+          id: d.id,
+          email: data?.email,
+          displayName,
+          role: (data?.role as string) || 'user',
+          profileImageUrl: directPhoto,
+        });
+      });
+
+      // Deduplicate by id (admins first, then users enrich). Avoid overwriting with undefined/empty.
       const dedupMap = new Map<string, UserItem>();
       for (const u of usersList) {
-        dedupMap.set(u.id, { ...dedupMap.get(u.id), ...u });
+        const prev = dedupMap.get(u.id);
+        if (!prev) {
+          dedupMap.set(u.id, u);
+          continue;
+        }
+        dedupMap.set(u.id, {
+          id: u.id,
+          email: u.email ?? prev.email,
+          displayName: u.displayName ?? prev.displayName,
+          role: (prev.role === 'admin' || u.role === 'admin') ? 'admin' : (u.role ?? prev.role),
+          profileImageUrl: u.profileImageUrl ?? prev.profileImageUrl,
+        });
       }
       const merged = Array.from(dedupMap.values());
 

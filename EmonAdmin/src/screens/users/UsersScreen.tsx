@@ -3,15 +3,19 @@ import { View, TextInput, Text, TouchableOpacity } from 'react-native';
 import { styles } from './styles/styles';
 import UsersList from './components/UsersList';
 import UsersDataManager from './managers/UsersDataManager';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import type { UsersStackParamList } from '../../navigation/types';
 import type { StackNavigationProp } from '@react-navigation/stack';
+import { useAuth } from '../../context/AuthContext';
 
 export default function UsersScreen() {
   const manager = UsersDataManager();
   const nav = useNavigation<StackNavigationProp<UsersStackParamList>>();
+  const route = useRoute<any>();
+  const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | 'clients' | 'admins'>('all');
+  const highlightUserId = route?.params?.highlightUserId as string | undefined;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -46,6 +50,8 @@ export default function UsersScreen() {
         users={filtered}
         loading={manager.loading}
         reload={manager.reload}
+        currentUserId={user?.uid}
+        highlightId={highlightUserId}
         onSelect={(user) => nav.push('UserDetails', { userId: user.id })}
         onDelete={manager.deleteAccount}
       />

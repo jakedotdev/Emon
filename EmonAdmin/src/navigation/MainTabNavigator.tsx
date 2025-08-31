@@ -1,10 +1,14 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import { View, Text } from 'react-native';
-import DashboardScreen from '../screens/DashboardScreen';
+import DashboardScreen from '../screens/dashboard/DashboardScreen';
+import ReportsNavigator, { ReportsStackParamList } from './ReportsNavigator';
+import SettingsNavigator from './SettingsNavigator';
 import UsersNavigator from './UsersNavigator';
 import DevicesScreen from '../screens/devices/DevicesScreen';
 import Icon from 'react-native-vector-icons/Feather';
+// Notifications screen is presented via Reports stack, not as a tab.
 
 
 export type MainTabParamList = {
@@ -12,6 +16,7 @@ export type MainTabParamList = {
   Users: undefined;
   Devices: undefined;
   Analytics: undefined;
+  Reports: NavigatorScreenParams<ReportsStackParamList> | undefined;
   Settings: undefined;
 };
 
@@ -50,6 +55,8 @@ export default function MainTabNavigator() {
               return <Icon name="users" size={s} color={color} />;
             case 'Devices':
               return <Icon name="cpu" size={s} color={color} />;
+            case 'Reports':
+              return <Icon name="file-text" size={s} color={color} />;
             case 'Analytics':
               return <Icon name="bar-chart-2" size={s} color={color} />;
             case 'Settings':
@@ -74,6 +81,10 @@ export default function MainTabNavigator() {
               title = 'Devices';
               subtitle = 'Manage connected devices';
               break;
+            case 'Reports':
+              title = 'Reports and Feedbacks';
+              subtitle = 'Review issues and learn from user ratings';
+              break;
             case 'Analytics':
               title = 'Analytics';
               subtitle = 'Usage trends and metrics';
@@ -92,9 +103,11 @@ export default function MainTabNavigator() {
         },
       })}
     >
-      <Tab.Screen name="Dashboard" component={DashboardScreen} />
+      <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ headerShown: false }} />
       <Tab.Screen name="Users" component={UsersNavigator} options={{ tabBarLabel: 'Users' }} />
       <Tab.Screen name="Devices" component={DevicesScreen} />
+      <Tab.Screen name="Reports" component={ReportsNavigator} />
+      <Tab.Screen name="Settings" component={SettingsNavigator} options={{ headerShown: false }} />
     </Tab.Navigator>
   );
 }

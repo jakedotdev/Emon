@@ -9,6 +9,7 @@ export default function UserDetailsScreen() {
   const route = useRoute<RouteProp<UsersStackParamList, 'UserDetails'>>();
   const { userId } = route.params;
   const { loading, profile, devices, appliances } = useUserDetailsManager(userId);
+  const fullNameResolved = (profile?.fullName || `${profile?.firstName ?? ''} ${profile?.lastName ?? ''}`.trim()) || undefined;
 
   const [piOpen, setPiOpen] = useState(true);
   const [devOpen, setDevOpen] = useState(true);
@@ -27,8 +28,8 @@ export default function UserDetailsScreen() {
   return (
     <View style={[styles.container, { padding: 16 }] }>
       <View style={[styles.card, { padding: 16 }] }>
-        <Text style={[styles.cardTitle, { fontSize: 18 }]}>{`${(profile?.fullName || profile?.displayName || profile?.email || 'User') + "'s Details"}`}</Text>
-        <Text style={[styles.cardSub, { marginBottom: 12 }]}>{profile?.displayName || profile?.fullName || profile?.email || '-'}</Text>
+        <Text style={[styles.cardTitle, { fontSize: 18 }]}>{`${((fullNameResolved || profile?.displayName || profile?.email || 'User')) + "'s Details"}`}</Text>
+        <Text style={[styles.cardSub, { marginBottom: 12 }]}>{fullNameResolved || profile?.displayName || profile?.email || '-'}</Text>
 
         {/* Personal Information */}
         <TouchableOpacity onPress={() => setPiOpen((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8 }}>
@@ -38,7 +39,7 @@ export default function UserDetailsScreen() {
         {piOpen && (
           <View style={{ paddingVertical: 8, gap: 8 }}>
             <Row label="Username" value={profile?.displayName || '-'} />
-            <Row label="Full Name" value={profile?.fullName || '—'} />
+            <Row label="Full Name" value={fullNameResolved || '—'} />
             <Row label="Email" value={profile?.email || '-'} />
             <Row label="Role" value={profile?.role || 'user'} />
             <Row label="Status" value={profile?.status || 'active'} />

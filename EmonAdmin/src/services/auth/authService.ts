@@ -11,15 +11,24 @@ export async function signOutFirebase() {
 }
 
 export async function getAdminStatus(uid: string): Promise<boolean> {
-  // Expect a Firestore doc like: collection "users" or "admins". We'll use "users" with role field.
-  const ref = doc(firestore, 'users', uid);
-  const snap = await getDoc(ref);
-  if (!snap.exists()) return false;
-  const data = snap.data() as any;
-  // Role can be 'admin' or include roles array
-  if (typeof data?.role === 'string') return data.role.toLowerCase() === 'admin';
-  if (Array.isArray(data?.roles)) return data.roles.map((r: string) => r.toLowerCase()).includes('admin');
-  return Boolean(data?.isAdmin === true);
+  // First: explicit admins collection
+  try {
+    const adminRef = doc(firestore, 'admins', uid);
+    const adminSnap = await getDoc(adminRef);
+    if (adminSnap.exists()) return true;
+  } catch {}
+
+  // Second: users collection with role flags
+  try {
+    const ref = doc(firestore, 'users', uid);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return false;
+    const data = snap.data() as any;
+    if (typeof data?.role === 'string') return data.role.toLowerCase() === 'admin';
+    if (Array.isArray(data?.roles)) return data.roles.map((r: string) => String(r).toLowerCase()).includes('admin');
+    if (data?.isAdmin === true) return true;
+  } catch {}
+  return false;
 }
 
 export async function signUpWithEmailPassword(
