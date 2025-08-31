@@ -12,7 +12,7 @@ export const styles = StyleSheet.create({
     marginBottom: 12,
   },
   button: {
-    backgroundColor: '#5B934E',
+    backgroundColor: '#2563EB',
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: 'center',
